@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PiFrame</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: transparent;
+      overflow: hidden;
+      font-family: Tahoma, "MS Sans Serif", "Segoe UI", Arial, sans-serif;
+    }
+
+    body.mode-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: flex-start;
+    }
+
+    .piframe-btn {
+      padding: 6px 14px;
+      font-size: 13px;
+      cursor: pointer;
+      white-space: nowrap;
+      line-height: 1.25;
+      transition: filter 0.12s;
+    }
+    .piframe-btn:hover { filter: brightness(1.08); }
+    .piframe-btn:active { filter: brightness(0.95); transform: translateY(0.5px); }
+    .piframe-btn.style-blue {
+      background: #3b82f6;
+      color: #ffffff;
+      border: 1px solid #60a5fa;
+      border-radius: 4px;
+      font-family: Inter, system-ui, sans-serif;
+      font-weight: 500;
+    }
+    .piframe-btn.style-classic {
+      background: #d4d0c8;
+      color: #000000;
+      border-top: 2px solid #ffffff;
+      border-left: 2px solid #ffffff;
+      border-right: 2px solid #404040;
+      border-bottom: 2px solid #404040;
+      border-radius: 0;
+      font-family: Tahoma, Arial, sans-serif;
+    }
+    .piframe-btn.style-dark {
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid #475569;
+      border-radius: 6px;
+      font-family: Inter, system-ui, sans-serif;
+      font-weight: 500;
+    }
+
+    .picker-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 2147483647;
+      background: rgba(0, 0, 0, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .picker-overlay.active {
+      display: flex;
+    }
+
+    .picker-window {
+      width: 460px;
+      max-width: 100%;
+      background: #d4d0c8;
+      color: #000000;
+      font-family: Tahoma, "MS Sans Serif", "Segoe UI", Arial, sans-serif;
+      font-size: 13px;
+      border-top: 2px solid #ffffff;
+      border-left: 2px solid #ffffff;
+      border-right: 2px solid #404040;
+      border-bottom: 2px solid #404040;
+      box-shadow: 0 14px 38px rgba(0, 0, 0, 0.55);
+      padding: 10px 10px 12px 10px;
+      user-select: none;
+    }
+    .top-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .label-text {
+      font-size: 13px;
+      color: #000000;
+      white-space: nowrap;
+    }
+    .combo-wrap {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+    }
+    .classic-select {
+      width: 100%;
+      height: 26px;
+      padding: 2px 24px 2px 6px;
+      font-family: inherit;
+      font-size: 13px;
+      color: #000000;
+      background: #e6e4de;
+      border-top: 1px solid #ffffff;
+      border-left: 1px solid #ffffff;
+      border-right: 1px solid #808080;
+      border-bottom: 1px solid #808080;
+      box-shadow: inset 1px 1px 0 #f4f3ef, inset -1px -1px 0 #a0a0a0;
+      appearance: none;
+      -webkit-appearance: none;
+      cursor: pointer;
+      outline: none;
+    }
+    .combo-arrow {
+      position: absolute;
+      right: 6px;
+      top: 50%;
+      transform: translateY(-50%);
+      pointer-events: none;
+      font-size: 10px;
+      color: #000000;
+    }
+    .up-btn {
+      width: 28px;
+      height: 26px;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: #d4d0c8;
+      border-top: 1px solid #ffffff;
+      border-left: 1px solid #ffffff;
+      border-right: 1px solid #404040;
+      border-bottom: 1px solid #404040;
+      box-shadow: inset -1px -1px 0 #808080, inset 1px 1px 0 #f0f0f0;
+      cursor: pointer;
+    }
+    .up-btn:active {
+      border-top: 1px solid #404040;
+      border-left: 1px solid #404040;
+      border-right: 1px solid #ffffff;
+      border-bottom: 1px solid #ffffff;
+      padding-top: 1px;
+      padding-left: 1px;
+    }
+    .list-box-frame {
+      background: #ffffff;
+      border-top: 2px solid #808080;
+      border-left: 2px solid #808080;
+      border-right: 2px solid #ffffff;
+      border-bottom: 2px solid #ffffff;
+      box-shadow: inset 1px 1px 0 #404040, inset -1px -1px 0 #d4d0c8;
+      height: 168px;
+      display: flex;
+      flex-direction: column;
+      margin-bottom: 10px;
+    }
+    .file-list {
+      flex: 1;
+      overflow: auto;
+      padding: 4px;
+      background: #ffffff;
+    }
+    .file-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 2px 5px;
+      cursor: default;
+      font-size: 13px;
+      line-height: 18px;
+      white-space: nowrap;
+    }
+    .file-item:hover { background: #eef3fa; }
+    .file-item.selected { background: #0a246a; color: #ffffff; }
+    .file-item svg { flex-shrink: 0; }
+    .classic-hscroll {
+      height: 16px;
+      background: #e6e4de;
+      border-top: 1px solid #808080;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .scroll-arrow-btn {
+      width: 16px;
+      height: 15px;
+      background: #d4d0c8;
+      border-top: 1px solid #ffffff;
+      border-left: 1px solid #ffffff;
+      border-right: 1px solid #808080;
+      border-bottom: 1px solid #808080;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 8px;
+      color: #000000;
+    }
+    .scroll-track {
+      flex: 1;
+      height: 100%;
+      background: #e9e7e2;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .scroll-thumb {
+      width: 48%;
+      height: 13px;
+      background: #d4d0c8;
+      border-top: 1px solid #ffffff;
+      border-left: 1px solid #ffffff;
+      border-right: 1px solid #808080;
+      border-bottom: 1px solid #808080;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 8px;
+      letter-spacing: 1px;
+      color: #808080;
+    }
+    .bottom-grid {
+      display: grid;
+      grid-template-columns: auto 1fr 112px;
+      gap: 6px 8px;
+      align-items: center;
+    }
+    .filename-input {
+      width: 100%;
+      height: 26px;
+      padding: 2px 6px;
+      font-family: inherit;
+      font-size: 13px;
+      background: #ffffff;
+      color: #000000;
+      border: 1px solid #7a9cd3;
+      box-shadow: inset 1px 1px 0 #316ac5, inset -1px -1px 0 #316ac5;
+      outline: none;
+      user-select: text;
+    }
+    .action-btn {
+      width: 112px;
+      height: 28px;
+      background: #d4d0c8;
+      color: #000000;
+      font-family: inherit;
+      font-size: 13px;
+      border-top: 1px solid #ffffff;
+      border-left: 1px solid #ffffff;
+      border-right: 1px solid #404040;
+      border-bottom: 1px solid #404040;
+      box-shadow: inset -1px -1px 0 #808080, inset 1px 1px 0 #f0f0f0;
+      cursor: pointer;
+    }
+    .action-btn:active {
+      border-top: 1px solid #404040;
+      border-left: 1px solid #404040;
+      border-right: 1px solid #ffffff;
+      border-bottom: 1px solid #ffffff;
+      padding-top: 1px;
+      padding-left: 1px;
+    }
+    .empty-note {
+      padding: 16px;
+      color: #666666;
+      font-style: italic;
+      font-size: 12px;
+    }
+  </style>
+</head>
+<body class="mode-button">
+
+  <button id="piframe-import-btn" type="button" class="piframe-btn style-blue">Import</button>
+
+  <div id="picker-overlay" class="picker-overlay" role="dialog" aria-modal="true" aria-label="PiFrame File Picker">
+    <div class="picker-window">
+      <div class="top-row">
+        <label class="label-text" for="dir-select"><u>D</u>irectory:</label>
+        <div class="combo-wrap">
+          <select id="dir-select" class="classic-select"></select>
+          <span class="combo-arrow">&#9660;</span>
+        </div>
+        <button type="button" id="up-btn" class="up-btn" title="Up One Level">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+            <path d="M1.5 3.5H6L7.5 5H14.5V13.5H1.5V3.5Z" fill="#e6d28a" stroke="#6b5c2b" stroke-width="1"/>
+            <path d="M9.5 11.5V7.5H7.5L10.5 4.2L13.5 7.5H11.5V11.5H9.5Z" fill="#32a852" stroke="#1b5e20" stroke-width="0.7"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="list-box-frame">
+        <div id="file-list" class="file-list" tabindex="0"></div>
+        <div class="classic-hscroll" aria-hidden="true">
+          <div class="scroll-arrow-btn">&#9664;</div>
+          <div class="scroll-track"><div class="scroll-thumb">||||</div></div>
+          <div class="scroll-arrow-btn">&#9654;</div>
+        </div>
+      </div>
+
+      <div class="bottom-grid">
+        <label class="label-text" for="filename-input">File <u>n</u>ame:</label>
+        <input id="filename-input" class="filename-input" type="text" autocomplete="off" />
+        <button type="button" id="open-btn" class="action-btn"><u>O</u>pen</button>
+
+        <label class="label-text" for="type-select">Files of <u>t</u>ype:</label>
+        <div class="combo-wrap">
+          <select id="type-select" class="classic-select"></select>
+          <span class="combo-arrow">&#9660;</span>
+        </div>
+        <button type="button" id="cancel-btn" class="action-btn"><u>C</u>ancel</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'vfs_iframe_system_v1';
+      const params = new URLSearchParams(window.location.search);
+      const mode = params.get('mode') || 'both'; // 'button' | 'picker' | 'both'
+      const label = params.get('label') || 'Import';
+      const btnStyle = params.get('style') || 'blue';
+      const startDirParam = params.get('dir') || '/';
+      const filterKey = params.get('filter') || 't5pkg';
+      const customTypesParam = params.get('types') || '';
+      const acceptParam = params.get('accept') || '';
+      let rawApi = params.get('api') || '';
+      function resolveApiBase(val) {
+        if (!val) return '';
+        return (val === 'auto' || val === 'same')
+          ? window.location.origin
+          : String(val).replace(/\/+$/, '');
+      }
+      let apiBase = resolveApiBase(rawApi);
+
+      const DEFAULT_VFS = {
+        '/': { type: 'dir', name: '/' }
+      };
+
+      const FILTERS = {
+        t5pkg: [
+          { id: 't5pkg', label: 'Tab5 OS package (*.t5pkg)', exts: ['.t5pkg'] },
+          { id: 'all', label: 'All Files (*.*)', exts: ['*'] }
+        ],
+        all: [
+          { id: 'all', label: 'All Files (*.*)', exts: ['*'] },
+          { id: 't5pkg', label: 'Tab5 OS package (*.t5pkg)', exts: ['.t5pkg'] }
+        ],
+        code: [
+          { id: 'code', label: 'Web & Config (*.html, *.json, *.js)', exts: ['.html', '.json', '.js'] },
+          { id: 'all', label: 'All Files (*.*)', exts: ['*'] }
+        ],
+        bin: [
+          { id: 'bin', label: 'Firmware Images (*.bin, *.t5pkg)', exts: ['.bin', '.t5pkg'] },
+          { id: 'all', label: 'All Files (*.*)', exts: ['*'] }
+        ]
+      };
+
+      function loadVfs() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && parsed['/']) return parsed;
+          }
+        } catch (e) {}
+        return JSON.parse(JSON.stringify(DEFAULT_VFS));
+      }
+
+      function saveVfs(data) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        } catch (e) {}
+      }
+
+      let vfs = loadVfs();
+
+      function normalizePath(p) {
+        if (!p) return '/';
+        return '/' + String(p).split('/').filter(Boolean).join('/');
+      }
+
+      function ensureParents(fullPath) {
+        const parts = fullPath.split('/').filter(Boolean);
+        parts.pop();
+        let acc = '';
+        parts.forEach(part => {
+          acc += '/' + part;
+          if (!vfs[acc]) vfs[acc] = { type: 'dir', name: part };
+        });
+      }
+
+      async function apiFetch(endpoint, options) {
+        try {
+          const res = await fetch(apiBase + endpoint, options);
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          return await res.json();
+        } catch (err) {
+          return { error: err.message || 'Network error' };
+        }
+      }
+
+      window.VFS = {
+        async writeFile(rawPath, content = '') {
+          const fullPath = normalizePath(rawPath);
+          if (fullPath === '/') return false;
+          if (apiBase) {
+            const out = await apiFetch('/api/vfs/write', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ path: fullPath, content: String(content) })
+            });
+            await renderPicker();
+            return out;
+          }
+          ensureParents(fullPath);
+          const name = fullPath.split('/').pop();
+          const text = String(content);
+          vfs[fullPath] = {
+            type: 'file',
+            name,
+            size: text.length,
+            modified: new Date().toISOString().slice(0, 16).replace('T', ' '),
+            content: text
+          };
+          saveVfs(vfs);
+          renderPicker();
+          return vfs[fullPath];
+        },
+        async mkdir(rawPath) {
+          const fullPath = normalizePath(rawPath);
+          if (apiBase) {
+            const out = await apiFetch('/api/vfs/mkdir', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ path: fullPath })
+            });
+            await renderPicker();
+            return out;
+          }
+          if (fullPath === '/') return vfs['/'];
+          ensureParents(fullPath);
+          vfs[fullPath] = { type: 'dir', name: fullPath.split('/').pop() };
+          saveVfs(vfs);
+          renderPicker();
+          return vfs[fullPath];
+        },
+        async delete(rawPath) {
+          const fullPath = normalizePath(rawPath);
+          if (apiBase) {
+            const out = await apiFetch('/api/vfs/delete', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ path: fullPath })
+            });
+            await renderPicker();
+            return out;
+          }
+          if (fullPath === '/' || !vfs[fullPath]) return false;
+          Object.keys(vfs).forEach(k => {
+            if (k === fullPath || k.startsWith(fullPath + '/')) delete vfs[k];
+          });
+          saveVfs(vfs);
+          renderPicker();
+          return true;
+        },
+        async readFile(rawPath) {
+          const fullPath = normalizePath(rawPath);
+          if (apiBase) {
+            return await apiFetch('/api/vfs/read?path=' + encodeURIComponent(fullPath));
+          }
+          return vfs[fullPath] || null;
+        }
+      };
+
+      let pendingResolve = null;
+
+      function openPicker(opts = {}) {
+        if (opts.api !== undefined) {
+          rawApi = opts.api || '';
+          apiBase = resolveApiBase(rawApi);
+        }
+        const custom = parseCustomTypes(opts.types, opts.accept);
+        if (custom) {
+          activeFilters = custom;
+          activeFilterIdx = 0;
+        } else if (opts.filter && FILTERS[opts.filter]) {
+          activeFilters = FILTERS[opts.filter];
+          activeFilterIdx = 0;
+        }
+        if (!apiBase) {
+          vfs = loadVfs();
+        }
+        if (opts.dir) {
+          currentDir = apiBase ? opts.dir : (vfs[opts.dir] ? opts.dir : '/');
+        }
+        selectedPath = null;
+        filenameInput.value = '';
+        renderPicker();
+        overlay.classList.add('active');
+        filenameInput.focus();
+        return new Promise((resolve) => {
+          pendingResolve = resolve;
+        });
+      }
+
+      function closePicker() {
+        if (mode !== 'picker') overlay.classList.remove('active');
+        if (pendingResolve) {
+          const r = pendingResolve;
+          pendingResolve = null;
+          r(null);
+        }
+      }
+
+      function setTypes(typesInput, acceptInput) {
+        const custom = parseCustomTypes(typesInput, acceptInput);
+        if (custom) {
+          activeFilters = custom;
+          activeFilterIdx = 0;
+          renderPicker();
+        }
+      }
+
+      window.PiFrame = {
+        open: openPicker,
+        close: closePicker,
+        setTypes
+      };
+      window.VFS.openPicker = openPicker;
+
+      window.addEventListener('message', (event) => {
+        const d = event.data;
+        if (!d || typeof d !== 'object') return;
+        if (d.type === 'VFS_OPEN_PICKER' || d.type === 'PIFRAME_OPEN') {
+          openPicker({
+            dir: d.startDir || d.dir,
+            filter: d.filterKey || d.filter,
+            types: d.types,
+            accept: d.accept,
+            api: d.api
+          });
+        }
+        if (d.type === 'VFS_SET_TYPES' || d.type === 'PIFRAME_SET_TYPES') {
+          setTypes(d.types, d.accept);
+        }
+        if (d.type === 'VFS_CLOSE_PICKER' || d.type === 'PIFRAME_CLOSE') {
+          closePicker();
+        }
+        if (d.type === 'VFS_WRITE_FILE' && d.path) window.VFS.writeFile(d.path, d.content || '');
+        if (d.type === 'VFS_CREATE_DIR' && d.path) window.VFS.mkdir(d.path);
+        if (d.type === 'VFS_DELETE_NODE' && d.path) window.VFS.delete(d.path);
+        if (d.type === 'VFS_SET_FS' && d.fs && d.fs['/']) {
+          vfs = JSON.parse(JSON.stringify(d.fs));
+          saveVfs(vfs);
+          renderPicker();
+        }
+      });
+
+      const importBtn = document.getElementById('piframe-import-btn');
+      const overlay = document.getElementById('picker-overlay');
+      const dirSelect = document.getElementById('dir-select');
+      const fileListEl = document.getElementById('file-list');
+      const filenameInput = document.getElementById('filename-input');
+      const typeSelect = document.getElementById('type-select');
+
+      function parseCustomTypes(typesInput, acceptInput) {
+        if (Array.isArray(typesInput) && typesInput.length) {
+          return typesInput.map((t, i) => ({
+            id: t.id || ('custom_' + i),
+            label: String(t.label || 'Custom Files'),
+            exts: Array.isArray(t.exts)
+              ? t.exts.map(e => String(e).trim().toLowerCase())
+              : String(t.exts || '*').split(',').map(e => e.trim().toLowerCase()).filter(Boolean)
+          }));
+        }
+        if (typeof typesInput === 'string' && typesInput.trim()) {
+          const parsed = typesInput.split(';').map((part, i) => {
+            const pieces = part.split('|');
+            const lbl = (pieces[0] || '').trim();
+            const extStr = (pieces[1] || '*').trim();
+            const exts = extStr.split(',').map(e => e.trim().toLowerCase()).filter(Boolean);
+            return lbl ? { id: 'custom_' + i, label: lbl, exts: exts.length ? exts : ['*'] } : null;
+          }).filter(Boolean);
+          if (parsed.length) return parsed;
+        }
+        if (typeof acceptInput === 'string' && acceptInput.trim()) {
+          const exts = acceptInput.split(',').map(e => {
+            const x = e.trim().toLowerCase();
+            return x && x !== '*' && !x.startsWith('.') ? '.' + x : x;
+          }).filter(Boolean);
+          if (exts.length) {
+            return [
+              { id: 'accept', label: 'Allowed Files (' + exts.map(e => '*' + e).join(', ') + ')', exts },
+              { id: 'all', label: 'All Files (*.*)', exts: ['*'] }
+            ];
+          }
+        }
+        return null;
+      }
+
+      let activeFilters = parseCustomTypes(customTypesParam, acceptParam) || FILTERS[filterKey] || FILTERS.t5pkg;
+      let currentDir = vfs[startDirParam] ? startDirParam : '/';
+      let selectedPath = null;
+      let activeFilterIdx = 0;
+
+      function getParentDir(path) {
+        if (path === '/') return '/';
+        const parts = path.split('/').filter(Boolean);
+        parts.pop();
+        return parts.length ? '/' + parts.join('/') : '/';
+      }
+
+      function matchesFilter(name) {
+        const exts = activeFilters[activeFilterIdx].exts;
+        if (exts.includes('*')) return true;
+        const lower = name.toLowerCase();
+        return exts.some(ext => lower.endsWith(ext));
+      }
+
+      function folderSvg() {
+        return '<svg width="15" height="14" viewBox="0 0 16 14"><path d="M1 2.5H6L7.5 4H15V12.5H1V2.5Z" fill="#f3d473" stroke="#8c6d1f" stroke-width="1"/></svg>';
+      }
+
+      function fileSvg() {
+        return '<svg width="14" height="15" viewBox="0 0 14 16"><path d="M2 1H9.5L12.5 4V15H2V1Z" fill="#ffffff" stroke="#666666" stroke-width="1"/><path d="M9.5 1V4H12.5" fill="#dcdcdc" stroke="#666666" stroke-width="0.8"/><line x1="4" y1="7" x2="10" y2="7" stroke="#888" stroke-width="1"/><line x1="4" y1="9.5" x2="10" y2="9.5" stroke="#888" stroke-width="1"/><line x1="4" y1="12" x2="8" y2="12" stroke="#888" stroke-width="1"/></svg>';
+      }
+
+      async function renderPicker() {
+        typeSelect.innerHTML = '';
+        activeFilters.forEach((f, idx) => {
+          const opt = document.createElement('option');
+          opt.value = String(idx);
+          opt.textContent = f.label;
+          if (idx === activeFilterIdx) opt.selected = true;
+          typeSelect.appendChild(opt);
+        });
+
+        let items = [];
+        if (apiBase) {
+          const data = await apiFetch('/api/vfs/list?dir=' + encodeURIComponent(currentDir));
+          if (data.error) {
+            fileListEl.innerHTML = '';
+            const errDiv = document.createElement('div');
+            errDiv.className = 'empty-note';
+            errDiv.textContent = 'Server error: ' + data.error;
+            fileListEl.appendChild(errDiv);
+            return;
+          }
+          currentDir = data.dir || currentDir;
+          dirSelect.innerHTML = '';
+          const parts = currentDir.split('/').filter(Boolean);
+          const dirChoices = ['/'];
+          let acc = '';
+          parts.forEach(pt => { acc += '/' + pt; dirChoices.push(acc); });
+          (data.items || []).filter(i => i.type === 'dir').forEach(d => {
+            if (!dirChoices.includes(d.path)) dirChoices.push(d.path);
+          });
+          dirChoices.forEach(d => {
+            const opt = document.createElement('option');
+            opt.value = d;
+            opt.textContent = d;
+            if (d === currentDir) opt.selected = true;
+            dirSelect.appendChild(opt);
+          });
+          items = (data.items || []).filter(i => i.type === 'dir' || matchesFilter(i.name));
+        } else {
+          const dirs = Object.keys(vfs).filter(k => vfs[k].type === 'dir').sort();
+          if (!vfs[currentDir]) currentDir = '/';
+          dirSelect.innerHTML = '';
+          dirs.forEach(d => {
+            const opt = document.createElement('option');
+            opt.value = d;
+            opt.textContent = d;
+            if (d === currentDir) opt.selected = true;
+            dirSelect.appendChild(opt);
+          });
+
+          const prefix = currentDir === '/' ? '/' : currentDir + '/';
+          Object.keys(vfs).forEach(p => {
+            if (p === currentDir || !p.startsWith(prefix)) return;
+            if (p.slice(prefix.length).includes('/')) return;
+            const node = vfs[p];
+            if (node.type === 'file' && !matchesFilter(node.name)) return;
+            items.push({ path: p, ...node });
+          });
+          items.sort((a, b) => (a.type !== b.type ? (a.type === 'dir' ? -1 : 1) : a.name.localeCompare(b.name)));
+        }
+
+        fileListEl.innerHTML = '';
+        if (items.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'empty-note';
+          empty.textContent = 'No matching files in ' + currentDir;
+          fileListEl.appendChild(empty);
+          return;
+        }
+
+        items.forEach(item => {
+          const row = document.createElement('div');
+          row.className = 'file-item' + (selectedPath === item.path ? ' selected' : '');
+          row.innerHTML = (item.type === 'dir' ? folderSvg() : fileSvg()) + '<span></span>';
+          row.querySelector('span').textContent = item.name;
+          row.addEventListener('click', () => {
+            selectedPath = item.path;
+            if (item.type === 'file') filenameInput.value = item.name;
+            renderPicker();
+          });
+          row.addEventListener('dblclick', () => {
+            if (item.type === 'dir') {
+              currentDir = item.path;
+              selectedPath = null;
+              filenameInput.value = '';
+              renderPicker();
+            } else {
+              confirmOpen(item.path);
+            }
+          });
+          fileListEl.appendChild(row);
+        });
+      }
+
+      async function confirmOpen(explicitPath) {
+        let targetPath = explicitPath;
+        if (!targetPath) {
+          const typed = filenameInput.value.trim();
+          if (!typed) return;
+          targetPath = typed.startsWith('/') ? typed : (currentDir === '/' ? '/' + typed : currentDir + '/' + typed);
+        }
+        let resultFile = null;
+        if (apiBase) {
+          const data = await apiFetch('/api/vfs/read?path=' + encodeURIComponent(targetPath));
+          if (data.error) {
+            currentDir = targetPath;
+            selectedPath = null;
+            filenameInput.value = '';
+            await renderPicker();
+            return;
+          }
+          resultFile = data;
+        } else {
+          const node = vfs[targetPath];
+          if (!node) return;
+          if (node.type === 'dir') {
+            currentDir = targetPath;
+            selectedPath = null;
+            filenameInput.value = '';
+            renderPicker();
+            return;
+          }
+          resultFile = {
+            path: targetPath,
+            name: node.name,
+            size: node.size || 0,
+            modified: node.modified || '',
+            content: node.content || ''
+          };
+        }
+        window.parent.postMessage({ type: 'VFS_PICKER_RESULT', file: resultFile }, '*');
+        if (pendingResolve) {
+          const r = pendingResolve;
+          pendingResolve = null;
+          r(resultFile);
+        }
+        if (mode !== 'picker') overlay.classList.remove('active');
+      }
+
+      function cancelPicker() {
+        window.parent.postMessage({ type: 'VFS_PICKER_CANCEL' }, '*');
+        closePicker();
+      }
+
+      dirSelect.addEventListener('change', () => {
+        currentDir = dirSelect.value;
+        selectedPath = null;
+        filenameInput.value = '';
+        renderPicker();
+      });
+
+      document.getElementById('up-btn').addEventListener('click', () => {
+        currentDir = getParentDir(currentDir);
+        selectedPath = null;
+        filenameInput.value = '';
+        renderPicker();
+      });
+
+      typeSelect.addEventListener('change', () => {
+        activeFilterIdx = Number(typeSelect.value) || 0;
+        selectedPath = null;
+        renderPicker();
+      });
+
+      document.getElementById('open-btn').addEventListener('click', () => confirmOpen());
+      document.getElementById('cancel-btn').addEventListener('click', cancelPicker);
+      overlay.addEventListener('click', (e) => {
+        if (e.target === overlay) cancelPicker();
+      });
+      document.addEventListener('keydown', (e) => {
+        if (!overlay.classList.contains('active')) return;
+        if (e.key === 'Escape') cancelPicker();
+        if (e.key === 'Enter') confirmOpen();
+      });
+
+      importBtn.textContent = label;
+      importBtn.className = 'piframe-btn style-' + btnStyle;
+
+      if (mode === 'picker') {
+        importBtn.style.display = 'none';
+        overlay.style.background = 'transparent';
+        overlay.classList.add('active');
+        renderPicker();
+        filenameInput.focus();
+      } else {
+        importBtn.addEventListener('click', () => {
+          window.parent.postMessage({
+            type: 'VFS_OPEN_PICKER',
+            startDir: startDirParam,
+            filterKey: filterKey,
+            types: customTypesParam || undefined,
+            accept: acceptParam || undefined,
+            buttonText: label,
+            api: rawApi
+          }, '*');
+          if (mode !== 'button') {
+            vfs = loadVfs();
+            renderPicker();
+            overlay.classList.add('active');
+            filenameInput.focus();
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
